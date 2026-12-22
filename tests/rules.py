@@ -42,6 +42,9 @@ try:
     c = copy(); c["music"][0]["use"] = "artist"; r, h = build("order", c); ok("album links sit above profile links", h.index(">Apple Music<") < h.index(">Spotify"))
     c = copy(); c["album"]["title"] = 'A & <b>"B"</b>'; r, h = build("esc", c); ok("special characters are escaped", "<b>" not in h and "&lt;b&gt;" in h)
     c = copy(); c["cover"]["file"] = "none.jpg"; r, h = build("nocover", c); ok("missing cover still builds", r.returncode == 0 and 'class="cover"' not in h)
+    r, h = build("nomore", copy()); ok("no other releases, no extra section", "More releases" not in h)
+    c = copy(); c["more_releases"] = [{"title": "One", "url": "https://open.spotify.com/track/abc?si=x"}, {"title": "Two", "url": "https://soundcloud.com/a/sets/two"}, {"title": "Bad", "url": "https://example.com/album/1"}, {"title": "Profile", "url": "https://soundcloud.com/a"}, {"title": "Off", "url": "https://soundcloud.com/a/off", "public": False}]
+    r, h = build("more", c); ok("other releases: good ones listed, wrong ones refused", h.count("<li>") == 7 and 'track/abc"' in h and ">Bad<" not in h and ">Profile<" not in h and ">Off<" not in h)
     r, h = build("broken", '{"artist": "A",'); ok("broken content.json stops the build", r.returncode == 1 and not h)
     c = copy(); del c["album"]; r, h = build("noalbum", c); ok("missing album title stops the build", r.returncode == 1)
     for a in ("--out=src", "--out=assets", "--out=.", "--zip=content.json"):

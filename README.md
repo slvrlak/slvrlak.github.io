@@ -12,9 +12,10 @@ https://slvrlak.github.io
 |---|---|
 | 앨범 제목 | `album.title` |
 | 음악 링크 | `album_url`, `artist_url`. `use`가 `album`이면 앨범, `artist`면 아티스트 페이지로 연결 |
+| 다른 곡이나 앨범 추가 | `more_releases`에 `{ "title": "제목", "url": "주소" }` |
 | 링크 숨기기 | `"public": false` |
 | 플랫폼 로고 끄기 | `"icons": false` |
-| 커버 | `assets/cover.jpg`(정사각형, 300KB 이하)와 `assets/share.jpg`(1200×630)를 같은 이름으로 교체 |
+| 커버 | PC에서 `python tools/cover.py "커버 파일"`. 공유 이미지와 아이콘도 함께 바뀜 |
 
 - 검사에 실패하면 공개하지 않고, 지금 사이트를 그대로 둡니다.
 - 공개한 뒤 실제 주소에서 문제가 나오면 마지막 정상 버전으로 자동 복구합니다.

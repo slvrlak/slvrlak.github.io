@@ -26,10 +26,10 @@ if (!data.artist || !data.album?.title) stop("content.json에 artist와 album.ti
 
 // ---------- links ----------
 const RULES = {
-  "Spotify":     { hosts: ["open.spotify.com"], album: /^\/(intl-[\w-]+\/)?album\/\w+/, artist: /^\/(intl-[\w-]+\/)?artist\/\w+/ },
-  "Apple Music": { hosts: ["music.apple.com", "geo.music.apple.com"], album: /\/album\/.*\d+$/, artist: /\/artist\/.*\d+$/ },
-  "YouTube":     { hosts: ["www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"], album: /^\/(playlist|browse\/\w+)$/, artist: /^\/(@[\w.-]+|channel\/[\w-]+)$/ },
-  "SoundCloud":  { hosts: ["soundcloud.com", "m.soundcloud.com"], album: /^\/[\w-]+\/(sets\/)?[\w-]+$/, artist: /^\/[\w-]+$/ },
+  "Spotify":     { hosts: ["open.spotify.com"], album: /^\/(intl-[\w-]+\/)?album\/\w+/, artist: /^\/(intl-[\w-]+\/)?artist\/\w+/, release: /^\/(intl-[\w-]+\/)?(album|track)\/\w+/ },
+  "Apple Music": { hosts: ["music.apple.com", "geo.music.apple.com"], album: /\/album\/.*\d+$/, artist: /\/artist\/.*\d+$/, release: /\/(album|song)\/.*\d+$/ },
+  "YouTube":     { hosts: ["www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"], album: /^\/(playlist|browse\/\w+)$/, artist: /^\/(@[\w.-]+|channel\/[\w-]+)$/, release: /^\/(playlist|watch)$/ },
+  "SoundCloud":  { hosts: ["soundcloud.com", "m.soundcloud.com"], album: /^\/[\w-]+\/(sets\/)?[\w-]+$/, artist: /^\/[\w-]+$/, release: /^\/[\w-]+\/(sets\/)?[\w-]+$/ },
   "Instagram":   { hosts: ["www.instagram.com", "instagram.com"], any: /^\/[\w.]+\/?$/ },
   "TikTok":      { hosts: ["www.tiktok.com", "tiktok.com"], any: /^\/@[\w.]+\/?$/ },
 };
@@ -46,6 +46,7 @@ function cleanUrl(raw, name, kind) {
   if (!rule.hosts.includes(u.hostname)) return { why: `${name} 주소가 아님 (${u.hostname})` };
   if (!(rule[kind] || rule.any).test(u.pathname)) return { why: `${kind === "album" ? "앨범" : "프로필"} 주소 모양이 아님` };
   if (name === "YouTube" && u.pathname === "/playlist" && !u.searchParams.get("list")) return { why: "재생목록 번호가 없음" };
+  if (name === "YouTube" && u.pathname === "/watch" && !u.searchParams.get("v")) return { why: "영상 번호가 없음" };
   for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k);
   u.hash = "";
   u.pathname = u.pathname.replace(/^\/intl-[\w-]+\//, "/");
@@ -80,6 +81,17 @@ for (const s of data.social || []) {
   }
   const r = ["Instagram", "TikTok"].includes(s.label) ? cleanUrl(raw, s.label, "any") : { why: "social에는 Instagram, TikTok, Contact만 넣을 수 있음" };
   if (r.url) social.push({ name: s.label, url: r.url }); else hidden.push([s.label, r.why]);
+}
+
+// Other songs and albums, listed under the main one. Nothing is shown while the list is empty.
+const more = [];
+for (const r of data.more_releases || []) {
+  const name = String(r.title || "").trim();
+  if (r.public === false) { hidden.push([name || "more_releases", "비공개로 설정됨"]); continue; }
+  let host = ""; try { host = new URL(String(r.url)).hostname; } catch {}
+  const service = Object.keys(RULES).find(k => RULES[k].release && RULES[k].hosts.includes(host));
+  const c = service ? cleanUrl(r.url, service, "release") : { why: "음악 서비스의 곡이나 앨범 주소가 아님" };
+  if (name && c.url) more.push({ name, url: c.url, service }); else hidden.push([name || "more_releases", name ? c.why : "제목이 비어 있음"]);
 }
 
 // ---------- files ----------
@@ -190,7 +202,7 @@ ${photo ? `<div class="scene" aria-hidden="true"${video ? ` data-video="${esc(vi
 <header><h1 class="name">${esc(data.artist)}</h1></header>
 <main class="release">
 ${cover ? `<img class="cover" src="${esc(cover)}" width="552" height="552" alt="${esc(alt)}">\n` : ""}<h2 class="title">${esc(data.album.title)}</h2>
-${music.length ? `<ul class="listen">\n${music.map(row).join("\n")}\n</ul>\n` : ""}</main>
+${music.length ? `<ul class="listen">\n${music.map(row).join("\n")}\n</ul>\n` : ""}${more.length ? `<h3 class="more-title">More releases</h3>\n<ul class="more">\n${more.map(r => `<li><a href="${esc(r.url)}"><span class="label">${esc(r.name)}</span> <small>${esc(r.service)}</small></a></li>`).join("\n")}\n</ul>\n` : ""}</main>
 <footer>
 ${social.length ? `<ul class="social">\n${social.map(s => `<li><a href="${esc(s.url)}">${mark(s.name)}<span class="label">${esc(s.name)}</span></a></li>`).join("\n")}\n</ul>\n` : ""}</footer>
 ${video ? `<button class="motion waiting" type="button">Pause motion</button>\n` : ""}</div>
@@ -221,6 +233,7 @@ for (const [n, b] of [...files].sort()) {
 console.log(`\n첫 로딩(영상 제외): ${kb(first).trim()}${first > 1024 * 1024 ? "  <- 1MB 초과!" : ""}   전체: ${kb(total).trim()}`);
 console.log("\n보이는 링크");
 for (const m of music) console.log(`  ${m.name} [${m.kind}] ${m.url}`);
+for (const r of more) console.log(`  + ${r.name} [${r.service}] ${r.url}`);
 for (const s of social) console.log(`  ${s.name} ${s.url}`);
 if (hidden.length) { console.log("\n숨긴 항목"); for (const [n, w] of hidden) console.log(`  ${n}: ${w}`); }
 if (notes.length) { console.log("\n확인할 것"); for (const n of notes) console.log("  " + n); }

@@ -10,7 +10,7 @@ fi
 if ! [[ "$want" =~ ^live-[0-9]{8}-[0-9]{6}-[0-9a-f]{7}$ ]] || ! git rev-parse -q --verify "refs/tags/$want" >/dev/null; then
   echo "::error::되돌릴 버전을 찾지 못했습니다. 쓸 수 있는 버전: ${tags[*]:-없음}"; exit 1
 fi
-paths=(content.json build.mjs preview.mjs src assets tests)
+paths=(content.json build.mjs preview.mjs src assets tests tools)
 git rm -rq --ignore-unmatch -- "${paths[@]}"
 for p in "${paths[@]}"; do if git cat-file -e "$want:$p" 2>/dev/null; then git checkout "$want" -- "$p"; fi; done
 git config user.name "github-actions[bot]"

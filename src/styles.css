@@ -145,6 +145,35 @@ body {
   font-weight: 400;
 }
 
+.more-title {
+  margin: 28px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+}
+.more {
+  list-style: none;
+  width: 100%;
+  max-width: 320px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.more a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 4px 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+  text-decoration: none;
+}
+.more .label { min-width: 0; overflow-wrap: anywhere; }
+.more small { flex: none; color: var(--muted); font-size: 12px; }
+
 .social {
   display: flex;
   flex-wrap: wrap;

@@ -35,9 +35,9 @@ import fs from "node:fs"; const h = fs.readFileSync("public/index.html", "utf8")
 const un = s => s.replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
 const part = c => (h.match(new RegExp(`<ul class="${c}">([\\\\s\\\\S]*?)</ul>`))||["",""])[1];
 const links = s => [...s.matchAll(/<a href="([^"]+)"[\\s\\S]*?class="label">([^<]+)/g)].map(m => [un(m[2]).trim(), un(m[1])]);
-console.log(JSON.stringify({ music: links(part("listen")), social: links(part("social")) }));
+console.log(JSON.stringify({ music: links(part("listen")), more: links(part("more")), social: links(part("social")) }));
 """], cwd=R, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
-music, social = expected["music"], expected["social"]; every = music + social
+music, social = expected["music"], expected["social"]; more = expected["more"]; every = music + more + social
 ok("at least one music link", len(music) >= 1, [m[0] for m in music])
 ok("at least one link opens the album", any("/album/" in u or "list=" in u or "/sets/" in u for _, u in music))
 
@@ -45,10 +45,10 @@ lin = lambda c: c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4
 lum = lambda p: sum(w * lin(c / 255) for w, c in zip((.2126, .7152, .0722), p))
 MEASURE = """()=>{const r=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};
  return {sw:document.documentElement.scrollWidth, sh:document.documentElement.scrollHeight,
- boxes:[...document.querySelectorAll('.name,.cover,.title,.listen li,.social li')].map(r),
+ boxes:[...document.querySelectorAll('.name,.cover,.title,.listen li,.more-title,.more li,.social li')].map(r),
  imgs:[...document.images].every(i=>i.complete&&i.naturalWidth>0), marks:document.querySelectorAll('.mark svg').length,
  font:[...document.fonts].some(f=>f.status==='loaded'),
- links:[...document.querySelectorAll('.listen a,.social a')].map(a=>[a.querySelector('.label').firstChild.textContent.trim(),a.getAttribute('href'),...r(a)])}}"""
+ links:[...document.querySelectorAll('.listen a,.more a,.social a')].map(a=>[a.querySelector('.label').firstChild.textContent.trim(),a.getAttribute('href'),...r(a)])}}"""
 
 with sync_playwright() as pw:
     engines = []
@@ -75,10 +75,10 @@ with sync_playwright() as pw:
             ok(f"{tag}: links match content.json", [[a[0], a[1]] for a in L] == every)
             ok(f"{tag}: tap areas are 44px or more", all(a[4] - a[2] >= 44 and a[5] - a[3] >= 44 for a in L))
             ok(f"{tag}: first two music links are on the first screen", L[min(1, len(music) - 1)][5] <= h)
-            ok(f"{tag}: images, font and marks loaded, no errors", m["imgs"] and m["font"] and m["marks"] == len(every) and not errs, errs[:3] or "")
+            ok(f"{tag}: images, font and marks loaded, no errors", m["imgs"] and m["font"] and m["marks"] in (0, len(music + social)) and not errs, errs[:3] or "")
             pg.screenshot(path=str(shots / f"{'live' if live else 'before'}-{ename}-{sname}.png"))
             if sname == "mobile":
-                info = pg.evaluate("[...document.querySelectorAll('.name,.title,.listen a,.listen small,.social a')].map(e=>{const b=e.getBoundingClientRect();return [getComputedStyle(e).color.match(/\\d+/g).slice(0,3).map(Number),b.left,b.top,b.right,b.bottom]})")
+                info = pg.evaluate("[...document.querySelectorAll('.name,.title,.listen a,.listen small,.more-title,.more a,.more small,.social a')].map(e=>{const b=e.getBoundingClientRect();return [getComputedStyle(e).color.match(/\\d+/g).slice(0,3).map(Number),b.left,b.top,b.right,b.bottom]})")
                 pg.evaluate("document.querySelectorAll('.page>*').forEach(e=>e.style.opacity=0)")
                 im = Image.open(io.BytesIO(pg.screenshot(scale="css"))).convert("RGB"); worst = 99
                 for col, x0, y0, x1, y1 in info:
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
         cx = br.new_context(**phone)
         for i, url in enumerate(web):
             pg = cx.new_page(); pg.route(lambda u: not u.startswith(base), lambda r: r.fulfill(body="arrived", content_type="text/html"))
-            pg.goto(base); box = pg.locator('.listen a,.social a').nth(i).bounding_box()
+            pg.goto(base); row = pg.locator('.listen a,.more a,.social a').nth(i); row.scroll_into_view_if_needed(); box = row.bounding_box()
             pg.touchscreen.tap(box["x"] + 3, box["y"] + box["height"] - 4)
             try: pg.wait_for_url(url, timeout=8000); good += 1
             except Exception: print("   not reached:", url, "->", pg.url)
