@@ -17,7 +17,7 @@
 - **새 대표 앨범:** `album.title`, 네 곳의 `album_url`, 커버를 바꾼다. 이전 앨범은 `more_releases`로 옮긴다.
 - **곡이나 앨범 추가:** `more_releases`에 `{"title": "...", "url": "..."}`를 넣는다.
 - **링크 변경:** 해당 `album_url`, `artist_url`, `url`만 고친다. 받은 주소가 본인 작품인지 페이지 제목과 곡으로 확인한다. Silver Lake라는 동명 아티스트가 있으므로 이름만으로 판단하지 않는다.
-- **이전 버전 복구:** `gh workflow run site.yml -f restore=previous`, 또는 `live-` 태그 이름.
+- **이전 버전 복구:** `gh workflow run site.yml --ref main -f restore=previous`, 또는 `live-` 태그 이름. 이 명령이 막힌 환경에서는 `gh api -X POST repos/slvrlak/slvrlak.github.io/actions/workflows/site.yml/dispatches -f ref=main -f 'inputs[restore]=previous'`.
 
 ## 순서
 1. `git pull` 후 수정

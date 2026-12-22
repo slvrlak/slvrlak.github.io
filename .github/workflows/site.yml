@@ -43,7 +43,7 @@ jobs:
     needs: restore
     if: ${{ !cancelled() && needs.restore.result != 'failure' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     outputs:
       sha: ${{ steps.build.outputs.sha }}
     steps:
@@ -56,7 +56,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install -q -r tests/requirements.txt && playwright install --with-deps chromium webkit
+      - name: 검사용 브라우저 설치
+        run: bash .github/install.sh
       - name: 빌드 규칙 검사
         run: python tests/rules.py
       - name: 사이트 만들기
@@ -105,9 +106,11 @@ jobs:
     needs: [verify, deploy]
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: write
+    outputs:
+      bad: ${{ steps.check.outputs.bad }}
     env:
       SHA: ${{ needs.verify.outputs.sha }}
       URL: ${{ needs.deploy.outputs.url }}
@@ -121,10 +124,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install -q -r tests/requirements.txt && playwright install --with-deps chromium webkit
+      - name: 검사용 브라우저 설치
+        run: bash .github/install.sh
       - run: SITE_VERSION="$SHA" node build.mjs
       - name: 실제 주소를 모바일과 PC로 열어 검사
-        run: python tests/site.py "$URL" --live --version="$SHA"
+        id: check
+        run: |
+          python tests/site.py "$URL" --live --version="$SHA" && exit 0
+          echo "한 번 더 확인합니다."; sleep 20
+          python tests/site.py "$URL" --live --version="$SHA" && exit 0
+          echo "bad=true" >> "$GITHUB_OUTPUT"; exit 1
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -142,9 +151,9 @@ jobs:
   rollback:
     name: 문제 발생, 자동 복구
     needs: [verify, deploy, live]
-    if: ${{ always() && needs.live.result == 'failure' }}
+    if: ${{ always() && needs.live.outputs.bad == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
       pages: write

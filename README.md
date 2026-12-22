@@ -27,8 +27,8 @@ https://slvrlak.github.io
 ## GitHub CLI
 
 ```
-gh workflow run site.yml -f restore=previous   # 바로 전 정상 버전으로
-gh workflow run site.yml                       # 지금 내용 다시 배포
+gh workflow run site.yml --ref main -f restore=previous   # 바로 전 정상 버전으로
+gh workflow run site.yml --ref main                 # 지금 내용 다시 배포
 gh run watch                                   # 진행 상황 보기
 ```
 
