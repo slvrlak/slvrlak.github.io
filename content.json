@@ -1,6 +1,6 @@
 {
   "_help": "이 파일만 고쳐서 저장(Commit)하면 검사 후 자동으로 공개됩니다. public이 false이거나 주소가 비어 있으면 그 항목은 사이트에서 사라집니다.",
-  "site_url": "https://slvrlak.github.io.invalid",
+  "site_url": "https://slvrlak.github.io",
   "artist": "SILVERLAKE",
   "icons": true,
   "album": {
