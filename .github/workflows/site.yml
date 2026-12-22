@@ -1,0 +1,198 @@
+name: 사이트 배포
+run-name: ${{ inputs.restore && format('복구 {0}', inputs.restore) || github.event.head_commit.message || '사이트 배포' }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: "되돌릴 버전. previous = 바로 전 정상 버전, 또는 live-로 시작하는 태그. 비우면 지금 내용을 다시 배포"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: 이전 버전 가져오기
+    if: github.event_name == 'workflow_dispatch' && inputs.restore != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          WANT: ${{ inputs.restore }}
+        run: bash .github/restore.sh "$WANT"
+
+  verify:
+    name: 배포 전 검사
+    needs: restore
+    if: ${{ !cancelled() && needs.restore.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.build.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.restore.outputs.sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r tests/requirements.txt && playwright install --with-deps chromium webkit
+      - name: 빌드 규칙 검사
+        run: python tests/rules.py
+      - name: 사이트 만들기
+        id: build
+        run: |
+          SITE_VERSION=$(git rev-parse HEAD) node build.mjs
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: 모바일과 PC 화면 검사
+        run: |
+          node preview.mjs --port=4173 &
+          sleep 2
+          python tests/site.py http://localhost:4173
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: 화면-배포전
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: public
+          retention-days: 1
+
+  deploy:
+    name: 공개
+    needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
+
+  live:
+    name: 공개 주소 검사
+    needs: [verify, deploy]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      SHA: ${{ needs.verify.outputs.sha }}
+      URL: ${{ needs.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r tests/requirements.txt && playwright install --with-deps chromium webkit
+      - run: SITE_VERSION="$SHA" node build.mjs
+      - name: 실제 주소를 모바일과 PC로 열어 검사
+        run: python tests/site.py "$URL" --live --version="$SHA"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: 화면-공개주소
+          path: shots
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: 정상 버전으로 표시
+        run: |
+          TAG="live-$(TZ=Asia/Seoul date +%Y%m%d-%H%M%S)-${SHA:0:7}"
+          git tag "$TAG" "$SHA"
+          git push origin "refs/tags/$TAG"
+          echo "정상 버전: \`$TAG\` → $URL" >> "$GITHUB_STEP_SUMMARY"
+
+  rollback:
+    name: 문제 발생, 자동 복구
+    needs: [verify, deploy, live]
+    if: ${{ always() && needs.live.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: good
+        run: |
+          TAG=$(git tag -l 'live-*' | sort | tail -1)
+          if [ -z "$TAG" ]; then
+            echo "되돌릴 정상 버전이 아직 없습니다." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git checkout -q "$TAG"
+          SITE_VERSION=$(git rev-parse HEAD) node build.mjs
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.good.outputs.tag != ''
+        with:
+          name: rollback
+          path: public
+          retention-days: 1
+      - id: pages
+        uses: actions/deploy-pages@v5
+        if: steps.good.outputs.tag != ''
+        with:
+          artifact_name: rollback
+      - name: 복구됐는지 확인
+        if: steps.good.outputs.tag != ''
+        env:
+          SHA: ${{ steps.good.outputs.sha }}
+          TAG: ${{ steps.good.outputs.tag }}
+          URL: ${{ steps.pages.outputs.page_url }}
+        run: |
+          for _ in $(seq 30); do
+            if curl -fsS "$URL?check=$RANDOM" | grep -q "content=\"$SHA\""; then
+              echo "공개 주소 검사에 실패해 \`$TAG\` 버전으로 되돌렸습니다." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::복구 버전이 공개 주소에서 확인되지 않습니다."
+          exit 1

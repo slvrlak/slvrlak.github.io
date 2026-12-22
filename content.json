@@ -1,0 +1,64 @@
+{
+  "_help": "이 파일만 고쳐서 저장(Commit)하면 검사 후 자동으로 공개됩니다. public이 false이거나 주소가 비어 있으면 그 항목은 사이트에서 사라집니다.",
+  "site_url": "https://slvrlak.github.io",
+  "artist": "SILVERLAKE",
+  "icons": true,
+  "album": {
+    "title": "Foggy Seconds"
+  },
+  "cover": {
+    "file": "cover.jpg",
+    "alt": "Foggy Seconds album cover: a street clock inside a round white atrium, string lights crossing in front",
+    "public": true
+  },
+  "background": {
+    "mode": "solid"
+  },
+  "music": [
+    {
+      "platform": "Spotify",
+      "public": true,
+      "use": "album",
+      "album_url": "https://open.spotify.com/album/1bVzZ4dfVw5SHd5AQGHYyd",
+      "artist_url": "https://open.spotify.com/artist/1ziPEEZDoBjFZAuTAOJHGx"
+    },
+    {
+      "platform": "Apple Music",
+      "public": true,
+      "use": "album",
+      "album_url": "https://geo.music.apple.com/us/album/foggy-seconds/6843335558",
+      "artist_url": "https://geo.music.apple.com/us/artist/silver-lake/6843259186"
+    },
+    {
+      "platform": "YouTube",
+      "public": true,
+      "use": "album",
+      "album_url": "https://www.youtube.com/playlist?list=OLAK5uy_kKtMau4xQYuqajpDL5atMGW68d1imT-q4",
+      "artist_url": "https://www.youtube.com/@Slvrlak"
+    },
+    {
+      "platform": "SoundCloud",
+      "public": true,
+      "use": "artist",
+      "album_url": "https://soundcloud.com/silverlake-548844773/sets/foggy-seconds",
+      "artist_url": "https://soundcloud.com/silverlake-548844773"
+    }
+  ],
+  "social": [
+    {
+      "label": "Instagram",
+      "public": true,
+      "url": "https://www.instagram.com/slvrlak/"
+    },
+    {
+      "label": "TikTok",
+      "public": true,
+      "url": "https://www.tiktok.com/@slvrlak"
+    },
+    {
+      "label": "Contact",
+      "public": true,
+      "url": "mailto:silverlake0710@gmail.com"
+    }
+  ]
+}

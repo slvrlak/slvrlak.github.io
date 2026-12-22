@@ -1,0 +1,199 @@
+@font-face {
+  font-family: "Albert Sans";
+  src: url("albert-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #090E13;
+  --text: #E9EFF3;
+  --muted: #B7C8D3;
+  --line: rgba(183, 200, 211, .24);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Albert Sans", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: rgba(183, 200, 211, .14);
+}
+
+/* Background: stays behind the page and never catches taps */
+.scene {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene img, .scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 51% 50%;
+}
+.scene video { opacity: 0; transition: opacity 1.2s ease; }
+.scene video.on { opacity: 1; }
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 14, 19, .10);
+}
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding:
+    calc(28px + env(safe-area-inset-top))
+    calc(24px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom))
+    calc(24px + env(safe-area-inset-left));
+}
+
+.name {
+  margin: 0;
+  padding-left: .18em; /* balances the trailing letter-space so the word sits on the axis */
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: .18em;
+}
+
+.release {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto 0;
+  padding: clamp(20px, 5vh, 56px) 0;
+  width: 100%;
+}
+
+.cover {
+  display: block;
+  width: clamp(152px, 22vh, 184px);
+  height: clamp(152px, 22vh, 184px);
+  object-fit: cover;
+}
+
+.title {
+  margin: 18px 0 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
+  letter-spacing: -.005em;
+  text-align: center;
+}
+.title:first-child { font-size: 32px; line-height: 38px; margin: 0; }
+
+.listen {
+  list-style: none;
+  width: 100%;
+  max-width: 320px;
+  margin: clamp(18px, 4.4vh, 44px) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.listen li { border-bottom: 1px solid var(--line); }
+.listen a {
+  display: grid;
+  grid-template-columns: 32px 5.75em;
+  column-gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 450;
+  text-decoration: none;
+  transition: background-color .2s ease;
+}
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mark svg { display: block; fill: #FFFFFF; }
+.listen small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 400;
+}
+
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.social a { flex-direction: column; gap: 10px; min-width: 76px; padding: 10px; }
+.motion { min-width: 44px; padding: 0 10px; }
+.social a, .motion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 16px;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+.motion {
+  border: 0;
+  background: none;
+  font-size: 13px;
+  cursor: pointer;
+}
+.motion.waiting { visibility: hidden; }
+
+@media (hover: hover) {
+  .listen a:hover { background-color: rgba(183, 200, 211, .09); }
+  .social a:hover, .motion:hover { color: var(--text); }
+}
+.listen a:active { background-color: rgba(183, 200, 211, .14); }
+
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+/* Short windows (landscape phones, in-app browsers with tall bars) */
+@media (max-height: 600px) {
+  .release { padding: 20px 0 12px; }
+  .title { margin-top: 12px; }
+  .listen { margin-top: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

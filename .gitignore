@@ -1,0 +1,6 @@
+public*/
+*.zip
+.tmp-test/
+shots/
+__pycache__/
+node_modules/
