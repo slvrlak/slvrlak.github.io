@@ -32,9 +32,9 @@
     {
       "platform": "YouTube",
       "public": true,
-      "use": "album",
+      "use": "artist",
       "album_url": "https://www.youtube.com/playlist?list=OLAK5uy_kKtMau4xQYuqajpDL5atMGW68d1imT-q4",
-      "artist_url": "https://www.youtube.com/@Slvrlak"
+      "artist_url": "https://www.youtube.com/@slvrlak"
     },
     {
       "platform": "SoundCloud",
